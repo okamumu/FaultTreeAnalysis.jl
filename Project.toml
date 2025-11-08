@@ -1,7 +1,11 @@
-name = "FaultTteeAnalysis"
+name = "FaultTreeAnalysis"
 uuid = "7fbf86dc-129a-438a-9d57-c9be6b229f3b"
-authors = ["Hiroyuki Okamura"]
-version = "1.0.0-DEV"
+authors = ["Hiroyuki Okamura <okamu@hiroshima-u.ac.jp>"]
+version = "0.1.0"
+
+[deps]
+FunctionalCollections = "de31a74c-ac4f-5751-b3fd-e18cd04993ca"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 
 [compat]
 julia = "1.6.7"
