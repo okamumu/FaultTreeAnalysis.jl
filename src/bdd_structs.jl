@@ -62,25 +62,6 @@ function create_zdd_node(zdd::BDD, var::Int, level::Int, low::Int, high::Int)::I
     end
 end
 
-function todot(mgr::FTManager, bdd::BDD)::String
-    lines = String[]
-    push!(lines, "digraph BDD {")
-    push!(lines, "  node [shape=circle];")
-    for node in bdd.nodes
-        if node.level == 0
-            # terminal node
-            label = node.id == 0 ? "False" : "True"
-            push!(lines, @sprintf("  %d [shape=box,label=\"%s\"];", node.id, label))
-        else
-            push!(lines, @sprintf("  %d [label=\"%s\"];", node.id, getvar(mgr, node.var).name))
-            push!(lines, @sprintf("  %d -> %d [style=dashed];", node.id, node.low))
-            push!(lines, @sprintf("  %d -> %d [style=solid];", node.id, node.high))
-        end
-    end
-    push!(lines, "}")
-    return join(lines, "\n")
-end
-
 function count_zdd(zdd::BDD, nodeid::Int)::Int
     memo = Dict{Int,Int}()
     function _count(nid::Int)::Int

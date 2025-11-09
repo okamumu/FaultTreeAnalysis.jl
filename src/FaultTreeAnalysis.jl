@@ -12,8 +12,12 @@ include("ft_structs.jl")
 include("frontier.jl")
 
 include("bdd_structs.jl")
+include("bdd_dot.jl")
+
 include("bdd_builder.jl")
 include("zdd_builder.jl")
+
+include("zdd_path.jl")
 
 include("utils.jl")
 
@@ -25,6 +29,7 @@ export FTManager,
    build_zdd_mcs,
    todot,
    count_zdd,
-   refine
+   refine,
+   zdd_paths
 
 end # module FaultTreeAnalysis

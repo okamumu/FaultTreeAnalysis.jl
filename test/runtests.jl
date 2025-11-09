@@ -3,4 +3,5 @@ using Test
 include("test_frontier.jl")
 include("test_bdd_builder.jl")
 include("test_zdd_builder.jl")
+include("test_zdd_path.jl")
 

@@ -1,5 +1,5 @@
-using BenchmarkTools
 using FaultTreeAnalysis
+using Base.Iterators
 
 function build_benchmark_ft()
     mgr = FTManager()
@@ -95,20 +95,25 @@ function build_benchmark_ft()
 end
 
 mgr, top, vars = build_benchmark_ft()
-top_refined = refine(top)
-vars_refined = [x.name for x in top_refined.mgr.leaves]
+top = refine(top)
+vars = [x.name for x in top.mgr.leaves]
 
-# const SUITE = BenchmarkGroup()
-
-# SUITE["MCS"] = @benchmarkable build_zdd_mcs($top_refined; order=$vars_refined)
-
-# run(SUITE)
-
-# display(SUITE)
-
-@time zdd, root, memo = build_zdd_mcs(top_refined; order=vars_refined)
+@time zdd, root, memo = build_zdd_mcs(top; order=vars)
 println("ZDD MCS root id = ", root)
 println("Number of ZDD MCS nodes: ", length(zdd.nodes))
 println("Number of memo entries: ", length(memo))
 println("Number of MCSs: ", count_zdd(zdd, root))
-
+@time begin
+    mcspaths = zdd_paths(zdd, mgr, root)
+    path10 = Iterators.take(mcspaths, 10)
+    for path in path10
+        println(" MCS Path: ", join(path, ", "))
+    end
+end
+@time begin
+    mcspaths = zdd_paths(zdd, mgr, root)
+    path4 = Iterators.filter(x -> length(x) <= 3, mcspaths)
+    for path in path4
+        println(" MCS Path (len<=3): ", join(path, ", "))
+    end
+end

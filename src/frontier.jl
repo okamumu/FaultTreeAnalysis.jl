@@ -111,7 +111,6 @@ function update!(node::FTNode, fs::FrontierState)
     upwardqueue = FTNode[node.parents...]
     downwardqueue = FTNode[]
     while !isempty(upwardqueue)
-        # node = popfirst!(upwardqueue)
         node = pop!(upwardqueue)
         @debug "Updating node id=$(node isa FTLeaf ? node.id : node.id), type=$(typeof(node))"
         curstate = getstate(node, fs)

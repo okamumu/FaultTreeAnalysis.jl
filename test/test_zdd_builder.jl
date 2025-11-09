@@ -17,7 +17,7 @@
         println(" Node id=$(node.id), var=$(node.var), low=$(node.low), high=$(node.high)")
     end
     println("DOT representation:")
-    println(todot(mgr, bdd))
+    println(todot(bdd, mgr, root))
 end
 
 @testset "ZDD Builder Test MCS" begin
@@ -38,5 +38,5 @@ end
         println(" Node id=$(node.id), var=$(node.var), low=$(node.low), high=$(node.high)")
     end
     println("DOT representation:")
-    println(todot(mgr, bdd))
+    println(todot(bdd, mgr, root))
 end

@@ -15,7 +15,7 @@
         println(" Node id=$(node.id), var=$(node.var), low=$(node.low), high=$(node.high)")
     end
     println("DOT representation:")
-    println(todot(mgr, bdd))
+    println(todot(bdd, mgr, root))
 end
 
 @testset "Frontier BDD Tests KofN" begin
@@ -35,7 +35,7 @@ end
         println(" Node id=$(node.id), var=$(node.var), low=$(node.low), high=$(node.high)")
     end
     println("DOT representation:")
-    println(todot(mgr, bdd))
+    println(todot(bdd, mgr, root))
 end
 
 @testset "Frontier BDD Tests Repeated Leaves" begin
@@ -54,5 +54,5 @@ end
         println(" Node id=$(node.id), var=$(node.var), low=$(node.low), high=$(node.high)")
     end
     println("DOT representation:")
-    println(todot(mgr, bdd))
+    println(todot(bdd, mgr, root))
 end 
