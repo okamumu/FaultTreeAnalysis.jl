@@ -13,11 +13,51 @@ function Base.:|(a::FT2Node, b::FT2Node)::FT2Node
     return FT2Node(a.mgr, gate)
 end
 
+"""
+    ftvar(mgr::FTManager, name::Symbol) -> FT2Node
+
+Create a basic event (leaf node) in the fault tree.
+
+# Arguments
+- `mgr`: The fault tree manager
+- `name`: Symbolic name for the basic event
+
+# Returns
+An `FT2Node` wrapping the created leaf
+
+# Example
+```julia
+mgr = FTManager()
+pump = ftvar(mgr, :Pump1)
+valve = ftvar(mgr, :Valve1)
+```
+"""
 function ftvar(mgr::FTManager, name::Symbol)::FT2Node
     l = create_leaf(mgr, name)
     return FT2Node(mgr, l)
 end
 
+"""
+    ftkofn(k::Int, children...) -> FT2Node
+
+Create a K-of-N gate that outputs true when at least K out of N children are true.
+
+# Arguments
+- `k`: Threshold value (minimum number of true inputs)
+- `children...`: Variable number of `FT2Node` inputs (the N children)
+
+# Returns
+An `FT2Node` wrapping the created K-of-N gate
+
+# Example
+```julia
+a = ftvar(mgr, :A)
+b = ftvar(mgr, :B)
+c = ftvar(mgr, :C)
+# 2-of-3 gate
+system = ftkofn(2, a, b, c)
+```
+"""
 function ftkofn(k::Int, cs...)::FT2Node
     children = collect(cs)
     mgr = children[1].mgr

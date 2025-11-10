@@ -1,4 +1,25 @@
 
+"""
+    build_zdd(mgr::FTManager, top::FTNode; order::Vector{Symbol}) -> (BDD, Int, Dict)
+    build_zdd(top::FT2Node; order::Vector{Symbol}) -> (BDD, Int, Dict)
+
+Build a Zero-suppressed Binary Decision Diagram from a fault tree.
+
+# Arguments
+- `mgr`: The fault tree manager
+- `top`: The top event of the fault tree
+- `order`: Variable ordering (vector of symbols)
+
+# Returns
+- `zdd`: The constructed ZDD (as a BDD structure)
+- `root_id`: ID of the root node
+- `memo`: Memoization cache
+
+# Example
+```julia
+zdd, root_id, memo = build_zdd(mgr, top, order=[:A, :B, :C])
+```
+"""
 function build_zdd(mgr::FTManager, top::FTNode; order::Vector{Symbol})
     order = reverse(order)  # process from lowest to highest
 
@@ -36,6 +57,31 @@ function build_zdd(mgr::FTManager, top::FTNode; order::Vector{Symbol})
     return zdd, root_id, memo
 end
 
+"""
+    build_zdd_mcs(mgr::FTManager, top::FTNode; order::Vector{Symbol}) -> (BDD, Int, Dict)
+    build_zdd_mcs(top::FT2Node; order::Vector{Symbol}) -> (BDD, Int, Dict)
+
+Build a ZDD representing minimal cut sets (MCS) of a fault tree.
+
+This function constructs a ZDD that only contains minimal cut sets, filtering out
+non-minimal sets during construction.
+
+# Arguments
+- `mgr`: The fault tree manager
+- `top`: The top event of the fault tree
+- `order`: Variable ordering (vector of symbols)
+
+# Returns
+- `zdd`: The constructed ZDD containing only minimal cut sets
+- `root_id`: ID of the root node
+- `memo`: Memoization cache
+
+# Example
+```julia
+zdd, root_id, memo = build_zdd_mcs(mgr, top, order=[:A, :B, :C])
+num_mcs = count_zdd(zdd, root_id)
+```
+"""
 function build_zdd_mcs(mgr::FTManager, top::FTNode; order::Vector{Symbol})
     order = reverse(order)  # process from lowest to highest
 

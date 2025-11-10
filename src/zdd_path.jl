@@ -21,6 +21,26 @@ mutable struct ZddPathIterator
     current_path::Vector{String}
 end
 
+"""
+    zdd_paths(bdd::BDD, mgr::FTManager, root_id::Int) -> ZddPathIterator
+
+Create an iterator for enumerating all paths in a ZDD.
+
+# Arguments
+- `bdd`: The ZDD structure
+- `mgr`: The fault tree manager
+- `root_id`: ID of the root node
+
+# Returns
+An iterator that yields each path as a `Vector{String}`
+
+# Example
+```julia
+for path in zdd_paths(zdd, mgr, root_id)
+    println("Path: ", join(path, ", "))
+end
+```
+"""
 function zdd_paths(bdd::BDD, mgr::FTManager, root_id::Int)
     next_stack = ZddStackValue[StackNode(root_id)]
     current_path = String[]

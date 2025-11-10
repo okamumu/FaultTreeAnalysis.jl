@@ -1,4 +1,26 @@
 
+"""
+    todot(bdd::BDD, mgr::FTManager, root_id::Int) -> String
+
+Convert a BDD or ZDD to DOT format for visualization with Graphviz.
+
+# Arguments
+- `bdd`: The BDD/ZDD structure
+- `mgr`: The fault tree manager
+- `root_id`: ID of the root node
+
+# Returns
+A string containing the DOT graph representation
+
+# Example
+```julia
+dot_string = todot(bdd, mgr, root_id)
+open("diagram.dot", "w") do f
+    write(f, dot_string)
+end
+# Then: dot -Tpng diagram.dot -o diagram.png
+```
+"""
 function todot(bdd::BDD, mgr::FTManager, root_id::Int)::String
     lines = String[]
     push!(lines, "digraph BDD {")

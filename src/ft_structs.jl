@@ -29,6 +29,23 @@ mutable struct FTKofNGate <: FTGate
     k::Int
 end
 
+"""
+    FTManager()
+
+Fault tree manager that keeps track of all nodes (leaves and gates) in a fault tree.
+
+# Fields
+- `vars`: Dictionary mapping symbolic names to leaf nodes
+- `gates`: Vector of all gate nodes
+- `leaves`: Vector of all leaf nodes
+- `next_gate_id`: Counter for assigning IDs to new gates
+- `next_leaf_id`: Counter for assigning IDs to new leaves
+
+# Example
+```julia
+mgr = FTManager()
+```
+"""
 mutable struct FTManager
     vars::Dict{Symbol,FTLeaf}
     gates::Vector{FTGate}
@@ -81,6 +98,23 @@ function create_kofn_gate(mgr::FTManager, k::Int, children::Vector{<:FTNode})::F
     return gate
 end
 
+"""
+    refine(top::FTNode) -> (FTManager, FTNode)
+
+Refine a fault tree by removing unused nodes and renumbering IDs.
+
+# Arguments
+- `top`: The top event of the fault tree
+
+# Returns
+- `newmgr`: A new `FTManager` with only reachable nodes
+- `newtop`: The new top node in the refined tree
+
+# Example
+```julia
+newmgr, newtop = refine(top)
+```
+"""
 function refine(top::FTNode)
     # create new FTManager by removing unused nodes and renumbering IDs
     newmgr = FTManager()

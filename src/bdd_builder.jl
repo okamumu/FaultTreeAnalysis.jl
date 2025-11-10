@@ -1,4 +1,25 @@
 
+"""
+    build_bdd(mgr::FTManager, top::FTNode; order::Vector{Symbol}) -> (BDD, Int, Dict)
+    build_bdd(top::FT2Node; order::Vector{Symbol}) -> (BDD, Int, Dict)
+
+Build a Binary Decision Diagram from a fault tree.
+
+# Arguments
+- `mgr`: The fault tree manager
+- `top`: The top event of the fault tree
+- `order`: Variable ordering (vector of symbols)
+
+# Returns
+- `bdd`: The constructed BDD
+- `root_id`: ID of the root node
+- `memo`: Memoization cache
+
+# Example
+```julia
+bdd, root_id, memo = build_bdd(mgr, top, order=[:A, :B])
+```
+"""
 function build_bdd(mgr::FTManager, top::FTNode; order::Vector{Symbol})
     order = reverse(order)  # process from lowest to highest
 

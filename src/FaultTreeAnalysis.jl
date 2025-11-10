@@ -1,3 +1,25 @@
+"""
+    FaultTreeAnalysis
+
+A Julia package for fault tree analysis using Binary Decision Diagrams (BDD) and 
+Zero-suppressed Binary Decision Diagrams (ZDD).
+
+# Features
+- Construct fault trees with AND, OR, and K-of-N gates
+- Build BDDs and ZDDs from fault trees
+- Compute minimal cut sets
+- Enumerate paths in ZDDs
+- Export diagrams to DOT format
+
+# Example
+```julia
+mgr = FTManager()
+a = ftvar(mgr, :A)
+b = ftvar(mgr, :B)
+top = a & b
+bdd, root_id, memo = build_bdd(top, order=[:A, :B])
+```
+"""
 module FaultTreeAnalysis
 
 using Printf

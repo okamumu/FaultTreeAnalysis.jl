@@ -22,6 +22,18 @@ function BDDNode(bdd::BDD, var::Int, level::Int)::Int
     return id
 end
 
+"""
+    BDD()
+
+Create a new Binary Decision Diagram with two terminal nodes.
+
+# Returns
+A new `BDD` with:
+- Node 0: False terminal
+- Node 1: True terminal
+
+This function is typically called internally by `build_bdd` and `build_zdd`.
+"""
 function BDD()
     bdd = BDD(BDDNode[], Dict{NTuple{3,Int},Int}())
     # terminal nodes
@@ -62,6 +74,24 @@ function create_zdd_node(zdd::BDD, var::Int, level::Int, low::Int, high::Int)::I
     end
 end
 
+"""
+    count_zdd(zdd::BDD, nodeid::Int) -> Int
+
+Count the number of paths in a ZDD.
+
+# Arguments
+- `zdd`: The ZDD structure
+- `nodeid`: ID of the node to start counting from (usually root)
+
+# Returns
+The number of distinct paths from the given node to the true terminal
+
+# Example
+```julia
+num_paths = count_zdd(zdd, root_id)
+println("Number of paths: \$num_paths")
+```
+"""
 function count_zdd(zdd::BDD, nodeid::Int)::Int
     memo = Dict{Int,Int}()
     function _count(nid::Int)::Int
