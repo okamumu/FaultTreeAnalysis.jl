@@ -32,11 +32,11 @@ const T  = FSTATE(1) # True
 const U  = FSTATE(-1) # Undetermined
 const DC = FSTATE(2) # Don't Care
 
+# BDD/ZDD Node ID type
+const NodeId = UInt
+
 include("ft_structs.jl")
 include("frontier.jl")
-
-# include("bdd_structs.jl")
-# include("bdd_dot.jl")
 
 include("bdd_builder.jl")
 include("zdd_builder.jl")
@@ -45,6 +45,7 @@ include("zdd_path.jl")
 
 include("utils.jl")
 include("dot.jl")
+include("prob.jl")
 
 export FTManager,
    ftvar,
@@ -53,8 +54,9 @@ export FTManager,
    build_zdd,
    build_zdd_mcs,
    ft_to_dot,
-#    count_zdd,
-#    refine,
-   zdd_paths
+   refine,
+   zdd_paths,
+   count_zdd,
+   ftprob
 
 end # module FaultTreeAnalysis

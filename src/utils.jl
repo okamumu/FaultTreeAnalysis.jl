@@ -81,7 +81,7 @@ function build_zdd_mcs(top::FT2Node{NameT}; order::Vector{NameT}) where {NameT}
     return build_zdd_mcs(mgr, top.node; order=order)
 end
 
-function refine(top::FT2Node{NameT})::Tuple{FT2Node{NameT}, FTNode} where {NameT}
-    newmgr, newtop = refine(top.node)
+function refine(top::FT2Node{NameT})::FT2Node{NameT} where {NameT}
+    newmgr, newtop = refine(top.mgr, top.node)
     return FT2Node(newmgr, newtop)
 end
