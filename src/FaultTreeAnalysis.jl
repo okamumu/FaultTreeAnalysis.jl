@@ -23,18 +23,20 @@ bdd, root_id, memo = build_bdd(top, order=[:A, :B])
 module FaultTreeAnalysis
 
 using Printf
+using MiniCUDD
 
 # Define constants for fault tree analysis
-const F  = Int8(0) # False
-const T  = Int8(1) # True
-const U  = Int8(-1) # Undetermined
-const DC = Int8(2) # Don't Care
+const FSTATE = Int8
+const F  = FSTATE(0) # False
+const T  = FSTATE(1) # True
+const U  = FSTATE(-1) # Undetermined
+const DC = FSTATE(2) # Don't Care
 
 include("ft_structs.jl")
 include("frontier.jl")
 
-include("bdd_structs.jl")
-include("bdd_dot.jl")
+# include("bdd_structs.jl")
+# include("bdd_dot.jl")
 
 include("bdd_builder.jl")
 include("zdd_builder.jl")
@@ -42,6 +44,7 @@ include("zdd_builder.jl")
 include("zdd_path.jl")
 
 include("utils.jl")
+include("dot.jl")
 
 export FTManager,
    ftvar,
@@ -49,9 +52,9 @@ export FTManager,
    build_bdd,
    build_zdd,
    build_zdd_mcs,
-   todot,
-   count_zdd,
-   refine,
+   ft_to_dot,
+#    count_zdd,
+#    refine,
    zdd_paths
 
 end # module FaultTreeAnalysis

@@ -1,9 +1,9 @@
 
 struct FrontierState
-    gatestates::Vector{Int8}
-    gatedontcare::Vector{Int8}
-    leafstates::Vector{Int8}
-    leafdontcare::Vector{Int8}
+    gatestates::Vector{FSTATE}
+    gatedontcare::Vector{FSTATE}
+    leafstates::Vector{FSTATE}
+    leafdontcare::Vector{FSTATE}
 end
 
 # hash for FrontierState: if dontcare is 0, treat as DC
@@ -41,7 +41,7 @@ function Base.:(==)(fs1::FrontierState, fs2::FrontierState)::Bool
     return true
 end
 
-function fsstring(fs::FrontierState, mgr::FTManager)::String
+function fsstring(fs::FrontierState, mgr::FTManager{NameT})::String where NameT
     parts = String[]
     for leaf in mgr.leaves
         state = getstate(leaf, fs)
@@ -69,7 +69,7 @@ function fscopy(fs::FrontierState)::FrontierState
                          copy(fs.leafstates), copy(fs.leafdontcare))
 end
 
-function getstate(node::FTLeaf, fs::FrontierState)::Int8
+function getstate(node::FTLeaf{NameT}, fs::FrontierState)::Int8 where NameT
     if fs.leafdontcare[Int(node.id)] == 0
         return DC
     else
@@ -77,7 +77,7 @@ function getstate(node::FTLeaf, fs::FrontierState)::Int8
     end
 end
 
-function getstate(node::FTGate, fs::FrontierState)::Int8
+function getstate(node::FTGate, fs::FrontierState)::FSTATE
     if fs.gatedontcare[Int(node.id)] == 0
         return DC
     else
@@ -85,7 +85,7 @@ function getstate(node::FTGate, fs::FrontierState)::Int8
     end
 end
 
-function setstate!(node::FTLeaf, fs::FrontierState, newstate::Int8)::Nothing
+function setstate!(node::FTLeaf, fs::FrontierState, newstate::FSTATE)::Nothing
     @assert newstate == T || newstate == F || newstate == DC
     if newstate == DC
         # one parent is determined
@@ -96,7 +96,7 @@ function setstate!(node::FTLeaf, fs::FrontierState, newstate::Int8)::Nothing
     return nothing
 end
 
-function setstate!(node::FTGate, fs::FrontierState, newstate::Int8)::Nothing
+function setstate!(node::FTGate, fs::FrontierState, newstate::FSTATE)::Nothing
     @assert newstate == T || newstate == F || newstate == DC
     if newstate == DC
         # one parent is determined
@@ -144,11 +144,11 @@ function update!(node::FTNode, fs::FrontierState)
     end
 end
 
-function evaluate(node::FTLeaf, fs::FrontierState)::Int8
+function evaluate(node::FTLeaf{NameT}, fs::FrontierState)::FSTATE where NameT
     return getstate(node, fs)
 end
 
-function evaluate(node::FTANDGate, fs::FrontierState)::Int8
+function evaluate(node::FTANDGate, fs::FrontierState)::FSTATE
     st = getstate(node, fs)
     if st == U
         # @debug " Evaluating AND gate id=$(node.id)"
@@ -163,7 +163,7 @@ function evaluate(node::FTANDGate, fs::FrontierState)::Int8
     end
 end
 
-function evaluate(node::FTORGate, fs::FrontierState)::Int8
+function evaluate(node::FTORGate, fs::FrontierState)::FSTATE
     st = getstate(node, fs)
     if st == U
         # @debug " Evaluating OR gate id=$(node.id)"
@@ -177,7 +177,7 @@ function evaluate(node::FTORGate, fs::FrontierState)::Int8
     end
 end
 
-function evaluate(node::FTKofNGate, fs::FrontierState)::Int8
+function evaluate(node::FTKofNGate, fs::FrontierState)::FSTATE
     st = getstate(node, fs)
     if st == U
         # @debug " Evaluating KofN gate id=$(node.id)"
@@ -197,7 +197,7 @@ function evaluate(node::FTKofNGate, fs::FrontierState)::Int8
     end
 end
 
-function create_initial_state(mgr::FTManager)::FrontierState
+function create_initial_state(mgr::FTManager{NameT})::FrontierState where NameT
     gatestates = fill(U, length(mgr.gates))
     leafstates = fill(U, length(mgr.leaves))
     gatedontcare = [length(gate.parents)==0 ? 1 : length(gate.parents) for gate in mgr.gates]
@@ -205,7 +205,7 @@ function create_initial_state(mgr::FTManager)::FrontierState
     return FrontierState(gatestates, gatedontcare, leafstates, leafdontcare)
 end
 
-function next(fs::FrontierState, leaf::FTLeaf, val::Int8)::FrontierState
+function next(fs::FrontierState, leaf::FTLeaf{NameT}, val::FSTATE)::FrontierState where NameT
     @assert val == T || val == F
     if getstate(leaf, fs) == DC
         return fs

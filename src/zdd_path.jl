@@ -1,24 +1,23 @@
 
-abstract type ZddStackValue end
+abstract type ZddStackValue{T} end
 
-struct StackNode <: ZddStackValue
-    id::Int
+struct StackNode{NameT} <: ZddStackValue{NameT}
+    node::ZDDNode
 end
 
-struct StackPush <: ZddStackValue
-    name::String
+struct StackPush{NameT} <: ZddStackValue{NameT}
+    name::NameT
 end
 
-struct StackPop <: ZddStackValue end
-const STACK_POP = StackPop()
+struct StackPop{NameT} <: ZddStackValue{NameT} end
 
-mutable struct ZddPathIterator
-    bdd::BDD
-    mgr::FTManager
-    root_id::Int
+mutable struct ZddPathIterator{NameT}
+    zdd::ZDDManager
+    root::ZDDNode
+    varlabels::Vector{NameT}
     
-    next_stack::Vector{ZddStackValue}
-    current_path::Vector{String}
+    next_stack::Vector{ZddStackValue{NameT}}
+    current_path::Vector{NameT}
 end
 
 """
@@ -41,42 +40,40 @@ for path in zdd_paths(zdd, mgr, root_id)
 end
 ```
 """
-function zdd_paths(bdd::BDD, mgr::FTManager, root_id::Int)
-    next_stack = ZddStackValue[StackNode(root_id)]
-    current_path = String[]
+function zdd_paths(zdd::ZDDManager, root::ZDDNode, varlabels::Vector{NameT}) where {NameT}
+    next_stack = ZddStackValue{NameT}[StackNode{NameT}(root)]
+    current_path = NameT[]
     
-    return ZddPathIterator(bdd, mgr, root_id, next_stack, current_path)
+    return ZddPathIterator(zdd, root, varlabels, next_stack, current_path)
 end
 
-Base.eltype(::Type{ZddPathIterator}) = Vector{String}
+Base.eltype(::Type{ZddPathIterator{NameT}}) where {NameT} = Vector{NameT}
 
-function Base.length(iter::ZddPathIterator)
-    return count_zdd(iter.bdd, iter.root_id)
+function Base.length(iter::ZddPathIterator{NameT}) where {NameT}
+    return count_zdd(iter.root)
 end
 
-function Base.iterate(iter::ZddPathIterator, state=nothing)
-    bdd = iter.bdd
-    mgr = iter.mgr
+function Base.iterate(iter::ZddPathIterator{NameT}, state=nothing) where {NameT}
+    zdd = iter.zdd
+    varlabels = iter.varlabels
     
     while !isempty(iter.next_stack)
         stackvalue = pop!(iter.next_stack)
         
         if stackvalue isa StackNode
-            node_id = stackvalue.id
-            node = getnode(bdd, node_id)
+            node = stackvalue.node
             
-            if node.level == 0
-                if node.id == 1
-                    return (copy(iter.current_path), true)
-                elseif node.id == 0
-                    # none
-                end
-            else
-                var_name = String(mgr.leaves[node.var].name)
-                push!(iter.next_stack, STACK_POP)
-                push!(iter.next_stack, StackNode(node.high))
-                push!(iter.next_stack, StackPush(var_name))
-                push!(iter.next_stack, StackNode(node.low))
+            if node_id(node) == node_id(zdd_base(zdd))
+                return (copy(iter.current_path), true)
+            elseif node_id(node) == node_id(zdd_empty(zdd))
+                # none
+            else # nonterminal node
+                index = node_index(node)
+                var_name = varlabels[index+1] # +1 because node_index is 0-based
+                push!(iter.next_stack, StackPop{NameT}())
+                push!(iter.next_stack, StackNode{NameT}(then_node(node)))
+                push!(iter.next_stack, StackPush{NameT}(var_name))
+                push!(iter.next_stack, StackNode{NameT}(else_node(node)))
             end
         elseif stackvalue isa StackPush
             push!(iter.current_path, stackvalue.name)            

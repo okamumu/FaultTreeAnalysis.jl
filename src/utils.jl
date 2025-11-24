@@ -1,14 +1,14 @@
-struct FT2Node
-    mgr::FTManager
+struct FT2Node{NameT}
+    mgr::FTManager{NameT}
     node::FTNode
 end
 
-function Base.:&(a::FT2Node, b::FT2Node)::FT2Node
+function Base.:&(a::FT2Node{NameT}, b::FT2Node{NameT})::FT2Node{NameT} where {NameT}
     gate = create_and_gate(a.mgr, [a.node, b.node])
     return FT2Node(a.mgr, gate)
 end
 
-function Base.:|(a::FT2Node, b::FT2Node)::FT2Node
+function Base.:|(a::FT2Node{NameT}, b::FT2Node{NameT})::FT2Node{NameT} where {NameT}
     gate = create_or_gate(a.mgr, [a.node, b.node])
     return FT2Node(a.mgr, gate)
 end
@@ -32,7 +32,7 @@ pump = ftvar(mgr, :Pump1)
 valve = ftvar(mgr, :Valve1)
 ```
 """
-function ftvar(mgr::FTManager, name::Symbol)::FT2Node
+function ftvar(mgr::FTManager{NameT}, name::NameT)::FT2Node{NameT} where {NameT}
     l = create_leaf(mgr, name)
     return FT2Node(mgr, l)
 end
@@ -58,7 +58,7 @@ c = ftvar(mgr, :C)
 system = ftkofn(2, a, b, c)
 ```
 """
-function ftkofn(k::Int, cs...)::FT2Node
+function ftkofn(k::Int, cs::FT2Node{NameT}...)::FT2Node{NameT} where {NameT}
     children = collect(cs)
     mgr = children[1].mgr
     child_nodes = [child.node for child in children]
@@ -66,22 +66,22 @@ function ftkofn(k::Int, cs...)::FT2Node
     return FT2Node(mgr, gate)
 end
 
-function build_bdd(top::FT2Node; order::Vector{Symbol})
+function build_bdd(top::FT2Node{NameT}; order::Vector{NameT}) where {NameT}
     mgr = top.mgr
     return build_bdd(mgr, top.node; order=order)
 end
 
-function build_zdd(top::FT2Node; order::Vector{Symbol})
+function build_zdd(top::FT2Node{NameT}; order::Vector{NameT}) where {NameT}
     mgr = top.mgr
     return build_zdd(mgr, top.node; order=order)
 end
 
-function build_zdd_mcs(top::FT2Node; order::Vector{Symbol})
+function build_zdd_mcs(top::FT2Node{NameT}; order::Vector{NameT}) where {NameT}
     mgr = top.mgr
     return build_zdd_mcs(mgr, top.node; order=order)
 end
 
-function refine(top::FT2Node)
+function refine(top::FT2Node{NameT})::Tuple{FT2Node{NameT}, FTNode} where {NameT}
     newmgr, newtop = refine(top.node)
     return FT2Node(newmgr, newtop)
 end

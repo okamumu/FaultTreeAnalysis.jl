@@ -1,6 +1,6 @@
 
 @testset "ZDD Path Test 1" begin
-    using FaultTreeAnalysis: FTManager, create_leaf, create_and_gate, create_or_gate, create_kofn_gate, build_zdd, todot
+    using FaultTreeAnalysis: FTManager, create_leaf, create_and_gate, create_or_gate, create_kofn_gate, build_zdd
     using FaultTreeAnalysis: zdd_paths
     using Printf
 
@@ -12,16 +12,11 @@
     Top = create_and_gate(mgr, [G1, C])
 
     bdd, root, memo = build_zdd(mgr, Top; order=[:A, :B, :C])
-    println("ZDD root id = ", root)
-    println("ZDD nodes:")
-    for node in bdd.nodes
-        println(" Node id=$(node.id), var=$(node.var), low=$(node.low), high=$(node.high)")
-    end
     println("DOT representation:")
-    println(todot(bdd, mgr, root))
+    println(to_dot(root))
 
     println("ZDD Paths:")
-    for path in zdd_paths(bdd, mgr, root)
+    for path in zdd_paths(bdd, root, [:A, :B, :C])
         println(" Path: ", join(path, ", "))
     end
 end
@@ -41,10 +36,10 @@ end
 
     bdd, root, memo = build_zdd(mgr, Top; order=[:A, :B, :C, :D])
     println("DOT representation:")
-    println(todot(bdd, mgr, root))
+    println(to_dot(root))
 
     println("ZDD Paths:")
-    for path in zdd_paths(bdd, mgr, root)
+    for path in zdd_paths(bdd, root, [:A, :B, :C, :D])
         println(" Path: ", join(path, ", "))
     end
 end

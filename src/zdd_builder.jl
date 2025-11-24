@@ -1,3 +1,4 @@
+const NodeId = UInt
 
 """
     build_zdd(mgr::FTManager, top::FTNode; order::Vector{Symbol}) -> (BDD, Int, Dict)
@@ -17,45 +18,98 @@ Build a Zero-suppressed Binary Decision Diagram from a fault tree.
 
 # Example
 ```julia
-zdd, root_id, memo = build_zdd(mgr, top, order=[:A, :B, :C])
+zdd, root, memo = build_zdd(mgr, top, order=[:A, :B, :C])
 ```
 """
-function build_zdd(mgr::FTManager, top::FTNode; order::Vector{Symbol})
-    order = reverse(order)  # process from lowest to highest
-
-    zdd = BDD()
-    memo = Dict{FrontierState,Int}()
+function build_zdd(mgr::FTManager{NameT}, top::FTNode; order::Vector{NameT})::Tuple{ZDDManager,ZDDNode,Dict{FrontierState,ZDDNode}} where {NameT}
+    # order = reverse(order)  # process from lowest to highest
+    zdd = ZDDManager(nvars=length(order))
+    basenode = zdd_base(zdd)
+    emptynode = zdd_empty(zdd)
+    memo = Dict{FrontierState,ZDDNode}()
 
     function _build(fs::FrontierState, level::Int)
         ## check terminal
         v = getstate(top, fs)
         if v == T
-            return 1 # True terminal
+            return basenode # base terminal
         elseif v == F
-            return 0 # False terminal
+            return emptynode # empty terminal
         end
-        varsym = order[level]
+        v = getvar(mgr, order[level])
         get!(memo, fs) do
             # 0-side
-            fs0 = next(fs, getvar(mgr, varsym), F)
-            n0 = _build(fs0, level-1)
+            fs0 = next(fs, v, F)
+            n0 = _build(fs0, level+1)
             # 1-side
-            fs1 = next(fs, getvar(mgr, varsym), T)
-            n1 = _build(fs1, level-1)
-
-            create_zdd_node(zdd, getvar(mgr, varsym).id, level, n0, n1)
+            fs1 = next(fs, v, T)
+            n1 = _build(fs1, level+1)
+            zdd_mk(level-1, n1, n0) # level-1 because ZDDManager is 0-indexed
         end
     end
 
     fs0 = create_initial_state(mgr)
-    root_id = _build(fs0, length(order))
+    root = _build(fs0, 1)
 
-    @debug "Built ZDD with root ID: $root_id"
     @debug "Size of memo: $(length(memo))"
-    @debug "Number of ZDD nodes: $(length(zdd.nodes))"
-
-    return zdd, root_id, memo
+    @debug "Number of ZDD nodes: $(dag_size(root))"
+    
+    return zdd, root, memo
 end
+
+"""
+    zdd_uncovered(F::ZDDNode, G::ZDDNode, memo::Dict{Tuple{NodeId, NodeId}, ZDDNode}) -> ZDDNode
+Compute the uncovered set of ZDD F with respect to ZDD G.
+This function returns a ZDD that contains all sets in F that are not covered by any set in G.
+"""
+function zdd_uncovered(F::ZDDNode, G::ZDDNode, memo::Dict{Tuple{NodeId, NodeId}, ZDDNode})::ZDDNode
+    F.m === G.m || error("ZDD managers must match")
+    mgr = F.m
+    empty_node = zdd_empty(mgr)
+    empty_id = node_id(empty_node)
+    base_node = zdd_base(mgr)
+    base_id = node_id(base_node)
+
+    function _uncovered(f::ZDDNode, g::ZDDNode)::ZDDNode
+        fid = node_id(f)
+        gid = node_id(g)
+
+        (fid == empty_id) && return empty_node
+        (gid == empty_id) && return f
+        (gid == base_id)  && return empty_node
+        if fid == gid
+            return empty_node
+        end
+
+        key = (fid, gid)
+        get!(memo, key) do
+            f_level = node_level(f)
+            g_level = node_level(g)
+            if f_level < g_level
+                f_then = then_node(f)
+                f_else = else_node(f)
+                low = _uncovered(f_else, g)
+                high = _uncovered(f_then, g)
+                zdd_mk(node_index(f), high, low)
+            elseif f_level > g_level
+                g_else = else_node(g)
+                _uncovered(f, g_else)
+            else # level_f == level_g
+                f_then = then_node(f)
+                f_else = else_node(f)
+                g_then = then_node(g)
+                g_else = else_node(g)
+                low = _uncovered(f_else, g_else)
+                gunion = zdd_union(g_then, g_else)
+                high = _uncovered(f_then, gunion)
+                zdd_mk(node_index(f), high, low)
+            end
+        end
+    end
+
+    _uncovered(F, G)
+end
+
 
 """
     build_zdd_mcs(mgr::FTManager, top::FTNode; order::Vector{Symbol}) -> (BDD, Int, Dict)
@@ -78,97 +132,43 @@ non-minimal sets during construction.
 
 # Example
 ```julia
-zdd, root_id, memo = build_zdd_mcs(mgr, top, order=[:A, :B, :C])
-num_mcs = count_zdd(zdd, root_id)
+zdd, root, memo = build_zdd_mcs(mgr, top, order=[:A, :B, :C])
+num_mcs = count_zdd(zdd, root)
 ```
 """
-function build_zdd_mcs(mgr::FTManager, top::FTNode; order::Vector{Symbol})
-    order = reverse(order)  # process from lowest to highest
-
-    zdd = BDD()
-    memo = Dict{FrontierState,Int}()
-    uncovered_cache = Dict{Tuple{Int,Int},Int}()
-    union_cache = Dict{Tuple{Int,Int},Int}()
-
-    function _union(f::Int, g::Int)::Int
-        (f == 0) && return g
-        (g == 0) && return f
-        (f == g) && return f
-
-        key = f < g ? (f,g) : (g,f)
-        get!(union_cache, key) do
-            fnode = getnode(zdd, f)
-            gnode = getnode(zdd, g)
-            if fnode.level > gnode.level # ZDD tree of f is higher than g
-                low = _union(fnode.low, g)
-                create_zdd_node(zdd, fnode.var, fnode.level, low, fnode.high)
-            elseif fnode.level < gnode.level # ZDD tree of g is higher than f
-                low = _union(f, gnode.low)
-                create_zdd_node(zdd, gnode.var, gnode.level, low, gnode.high)
-            else # level_f == level_g
-                low = _union(fnode.low, gnode.low)
-                high = _union(fnode.high, gnode.high)
-                create_zdd_node(zdd, fnode.var, fnode.level, low, high)
-            end
-        end
-    end
-
-    function _uncovered(f::Int, g::Int)::Int
-        (f == 0) && return 0
-        (g == 0) && return f
-        (g == 1) && return 0
-        if f == g
-            return 0
-        end
-
-        key = (f, g)
-        get!(uncovered_cache, key) do
-            fnode = getnode(zdd, f)
-            gnode = getnode(zdd, g)
-            if fnode.level > gnode.level # ZDD tree of f is higher than g
-                low = _uncovered(fnode.low, g)
-                high = _uncovered(fnode.high, g)
-                create_zdd_node(zdd, fnode.var, fnode.level, low, high)
-            elseif fnode.level < gnode.level # ZDD tree of g is higher than f
-                _uncovered(f, gnode.low)
-            else # level_f == level_g
-                low = _uncovered(fnode.low, gnode.low)
-                gunion = _union(gnode.high, gnode.high)
-                high = _uncovered(fnode.high, gunion)
-                create_zdd_node(zdd, fnode.var, fnode.level, low, high)
-            end
-        end
-    end
+function build_zdd_mcs(mgr::FTManager{NameT}, top::FTNode; order::Vector{NameT})::Tuple{ZDDManager,ZDDNode,Dict{FrontierState,ZDDNode}} where {NameT}
+    zdd = ZDDManager(nvars=length(order))
+    base_node = zdd_base(zdd)
+    emptynode = zdd_empty(zdd)
+    memo = Dict{FrontierState,ZDDNode}()
+    uncovered_cache = Dict{Tuple{NodeId,NodeId},ZDDNode}()
 
     function _build_mcs(fs::FrontierState, level::Int)
         ## check terminal
         v = getstate(top, fs)
         if v == T
-            return 1 # True terminal
+            return base_node # base terminal
         elseif v == F
-            return 0 # False terminal
+            return emptynode # empty terminal
         end
-        varsym = order[level]
+        v = getvar(mgr, order[level])
         get!(memo, fs) do
             # 0-side
-            fs0 = next(fs, getvar(mgr, varsym), F)
-            n0 = _build_mcs(fs0, level-1)
+            fs0 = next(fs, v, F)
+            n0 = _build_mcs(fs0, level+1)
             # 1-side
-            fs1 = next(fs, getvar(mgr, varsym), T)
-            n1 = _build_mcs(fs1, level-1)
-
-            n1prime = _uncovered(n1, n0)
-
-            create_zdd_node(zdd, getvar(mgr, varsym).id, level, n0, n1prime)
+            fs1 = next(fs, v, T)
+            n1 = _build_mcs(fs1, level+1)
+            n1prime = zdd_uncovered(n1, n0, uncovered_cache)
+            zdd_mk(level-1, n1prime, n0)
         end
     end
 
     fs0 = create_initial_state(mgr)
-    root_id = _build_mcs(fs0, length(order))
+    root = _build_mcs(fs0, 1)
 
-    @debug "Built ZDD MCS with root ID: $root_id"
     @debug "Size of memo: $(length(memo))"
-    @debug "Number of ZDD nodes: $(length(zdd.nodes))"
-
-    return zdd, root_id, memo
+    @debug "Number of ZDD nodes: $(dag_size(root))"
+    
+    return zdd, root, memo
 end

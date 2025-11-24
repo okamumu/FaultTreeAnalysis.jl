@@ -4,10 +4,10 @@ abstract type FTGate <: FTNode end
 
 const FTID = Int
 
-mutable struct FTLeaf <: FTNode
+mutable struct FTLeaf{NameT} <: FTNode
     id::FTID
     parents::Vector{FTNode}
-    name::Symbol
+    name::NameT
 end
 
 mutable struct FTANDGate <: FTGate
@@ -46,29 +46,36 @@ Fault tree manager that keeps track of all nodes (leaves and gates) in a fault t
 mgr = FTManager()
 ```
 """
-mutable struct FTManager
-    vars::Dict{Symbol,FTLeaf}
+mutable struct FTManager{NameT}
+    vars::Dict{Symbol,FTLeaf{NameT}}
     gates::Vector{FTGate}
-    leaves::Vector{FTLeaf}
+    leaves::Vector{FTLeaf{NameT}}
     next_gate_id::FTID
     next_leaf_id::FTID
-    function FTManager()
-        new(Dict{Symbol,FTLeaf}(), Vector{FTGate}(), Vector{FTLeaf}(), FTID(1), FTID(1))
+    function FTManager{NameT}() where {NameT}
+        new(Dict{Symbol,FTLeaf{NameT}}(), Vector{FTGate}(), Vector{FTLeaf{NameT}}(), FTID(1), FTID(1))
     end
 end
 
-@inline getvar(mgr::FTManager, name::Symbol)::FTLeaf = mgr.vars[name]
-@inline getvar(mgr::FTManager, id::FTID)::FTLeaf = mgr.leaves[id]
+FTManager() = FTManager{Symbol}()
 
-function create_leaf(mgr::FTManager, name::Symbol)::FTLeaf
-    leaf = FTLeaf(mgr.next_leaf_id, [], name)
+@inline function getvar(mgr::FTManager{NameT}, name::NameT)::FTLeaf{NameT} where {NameT}
+    return mgr.vars[name]
+end
+
+@inline function getvar(mgr::FTManager{NameT}, id::FTID)::FTLeaf{NameT} where {NameT}
+    return mgr.leaves[id]
+end
+
+function create_leaf(mgr::FTManager{NameT}, name::NameT)::FTLeaf{NameT} where NameT
+    leaf = FTLeaf{NameT}(mgr.next_leaf_id, [], name)
     push!(mgr.leaves, leaf)
     mgr.vars[name] = leaf
     mgr.next_leaf_id += 1
     return leaf
 end
 
-function create_and_gate(mgr::FTManager, children::Vector{<:FTNode})::FTANDGate
+function create_and_gate(mgr::FTManager{NameT}, children::Vector{<:FTNode})::FTANDGate where NameT
     gate = FTANDGate(mgr.next_gate_id, [], children)
     for child in children
         push!(child.parents, gate)
@@ -78,7 +85,7 @@ function create_and_gate(mgr::FTManager, children::Vector{<:FTNode})::FTANDGate
     return gate
 end
 
-function create_or_gate(mgr::FTManager, children::Vector{<:FTNode})::FTORGate
+function create_or_gate(mgr::FTManager{NameT}, children::Vector{<:FTNode})::FTORGate where NameT
     gate = FTORGate(mgr.next_gate_id, [], children)
     for child in children
         push!(child.parents, gate)
@@ -88,7 +95,7 @@ function create_or_gate(mgr::FTManager, children::Vector{<:FTNode})::FTORGate
     return gate
 end
 
-function create_kofn_gate(mgr::FTManager, k::Int, children::Vector{<:FTNode})::FTKofNGate
+function create_kofn_gate(mgr::FTManager{NameT}, k::Int, children::Vector{<:FTNode})::FTKofNGate where NameT
     gate = FTKofNGate(mgr.next_gate_id, [], children, k)
     for child in children
         push!(child.parents, gate)
@@ -99,11 +106,12 @@ function create_kofn_gate(mgr::FTManager, k::Int, children::Vector{<:FTNode})::F
 end
 
 """
-    refine(top::FTNode) -> (FTManager, FTNode)
+    refine(mgr::FTManager{NameT}, top::FTNode) -> (FTManager{NameT}, FTNode)
 
 Refine a fault tree by removing unused nodes and renumbering IDs.
 
 # Arguments
+- `mgr`: The original fault tree manager
 - `top`: The top event of the fault tree
 
 # Returns
@@ -112,12 +120,12 @@ Refine a fault tree by removing unused nodes and renumbering IDs.
 
 # Example
 ```julia
-newmgr, newtop = refine(top)
+newmgr, newtop = refine(mgr, top)
 ```
 """
-function refine(top::FTNode)
+function refine(::FTManager{NameT}, top::FTNode)::Tuple{FTManager{NameT}, FTNode} where NameT
     # create new FTManager by removing unused nodes and renumbering IDs
-    newmgr = FTManager()
+    newmgr = FTManager{NameT}()
     idmap_gate = Dict{FTID,FTID}()
     idmap_leaf = Dict{FTID,FTID}()
     visited = Set{FTNode}()
